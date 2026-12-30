@@ -1,0 +1,859 @@
+```html
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>دیارییەکی تایبەت بۆ تۆ</title>
+  <!-- Google Font: Vazirmatn (Excellent for Kurdish Sorani / RTL) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-dark: #160926;
+      --bg-mid: #2b1046;
+      --bg-accent: #4c1d57;
+      --gold: #fbbf24;
+      --gold-light: #fef08a;
+      --gold-dark: #b45309;
+      --rose: #f43f5e;
+      --rose-dark: #be123c;
+      --card-bg: rgba(28, 12, 48, 0.85);
+      --text-main: #fff8eb;
+      --text-muted: #e2d4f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100vh;
+      font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 50% 20%, var(--bg-accent) 0%, var(--bg-mid) 45%, var(--bg-dark) 100%);
+      color: var(--text-main);
+      overflow-x: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    /* Ambient floating sparkles background canvas */
+    #sparkleCanvas, #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    #sparkleCanvas { z-index: 0; }
+    #confettiCanvas { z-index: 50; }
+
+    /* Main container */
+    .container {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 460px;
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      min-height: 100vh;
+    }
+
+    /* Top badge/prompt */
+    .prompt-header {
+      margin-bottom: 36px;
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    .prompt-header.hidden {
+      opacity: 0;
+      transform: translateY(-20px);
+      pointer-events: none;
+      position: absolute;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      color: var(--gold-light);
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+      backdrop-filter: blur(8px);
+    }
+
+    .title {
+      font-size: clamp(1.7rem, 6vw, 2.3rem);
+      font-weight: 800;
+      line-height: 1.4;
+      background: linear-gradient(135deg, #fff8eb 0%, var(--gold) 60%, #fb7185 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 8px 30px rgba(251, 191, 36, 0.2);
+    }
+
+    .subtitle {
+      margin-top: 8px;
+      font-size: 0.98rem;
+      color: var(--text-muted);
+    }
+
+    /* 3D Gift Box Scene */
+    .gift-stage {
+      perspective: 900px;
+      width: 220px;
+      height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 10px auto 34px;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.5s ease;
+    }
+
+    .gift-stage.opened {
+      transform: scale(0.85) translateY(-10px);
+      margin-bottom: 14px;
+    }
+
+    /* Soft glow behind gift */
+    .gift-glow {
+      position: absolute;
+      width: 210px;
+      height: 210px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(251, 191, 36, 0.35) 0%, rgba(244, 63, 94, 0.18) 45%, transparent 72%);
+      filter: blur(18px);
+      animation: pulseGlow 3s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(0.95); opacity: 0.75; }
+      50% { transform: scale(1.12); opacity: 1; }
+    }
+
+    .gift-box {
+      position: relative;
+      width: 150px;
+      height: 150px;
+      transform-style: preserve-3d;
+      animation: floatGift 3.2s ease-in-out infinite;
+      transition: transform 0.4s ease;
+    }
+
+    .gift-stage:hover .gift-box {
+      animation-play-state: paused;
+      transform: translateY(-6px) rotate(-2deg) scale(1.03);
+    }
+
+    .gift-stage.opened .gift-box {
+      animation: none;
+      transform: translateY(0) scale(1);
+    }
+
+    @keyframes floatGift {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      25% { transform: translateY(-8px) rotate(-1.5deg); }
+      50% { transform: translateY(-3px) rotate(0deg); }
+      75% { transform: translateY(-9px) rotate(1.5deg); }
+    }
+
+    /* Gift Body */
+    .gift-body {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 140px;
+      height: 105px;
+      background: linear-gradient(145deg, #f43f5e 0%, #be123c 100%);
+      border-radius: 10px 10px 16px 16px;
+      box-shadow:
+        0 20px 45px rgba(0, 0, 0, 0.5),
+        inset 0 -10px 20px rgba(0, 0, 0, 0.25),
+        inset 0 2px 6px rgba(255, 255, 255, 0.25);
+      overflow: hidden;
+    }
+
+    /* Vertical gold ribbon on body */
+    .gift-body::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 28px;
+      height: 100%;
+      background: linear-gradient(90deg, var(--gold-dark) 0%, var(--gold) 45%, var(--gold-light) 55%, var(--gold-dark) 100%);
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.4);
+    }
+
+    /* Subtle shine on body */
+    .gift-body::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -30%;
+      width: 50%;
+      height: 100%;
+      background: linear-gradient(105deg, transparent 0%, rgba(255, 255, 255, 0.16) 50%, transparent 100%);
+      transform: skewX(-18deg);
+    }
+
+    /* Gift Lid */
+    .gift-lid {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 158px;
+      height: 36px;
+      background: linear-gradient(145deg, #fb7185 0%, #e11d48 100%);
+      border-radius: 10px;
+      box-shadow:
+        0 10px 24px rgba(0, 0, 0, 0.4),
+        inset 0 2px 6px rgba(255, 255, 255, 0.35);
+      transform-origin: left bottom;
+      transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.8s ease;
+      z-index: 3;
+    }
+
+    .gift-lid::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 28px;
+      height: 100%;
+      background: linear-gradient(90deg, var(--gold-dark) 0%, var(--gold) 45%, var(--gold-light) 55%, var(--gold-dark) 100%);
+    }
+
+    /* Bow on top of lid */
+    .bow {
+      position: absolute;
+      top: -26px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 72px;
+      height: 32px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+    }
+
+    .bow-loop {
+      width: 34px;
+      height: 28px;
+      border: 6px solid var(--gold);
+      border-radius: 50% 50% 10% 50%;
+      box-shadow: inset 0 0 6px rgba(255, 255, 255, 0.6), 0 4px 10px rgba(0,0,0,0.25);
+    }
+
+    .bow-loop.left {
+      transform: rotate(-18deg) translateX(4px);
+    }
+
+    .bow-loop.right {
+      border-radius: 50% 50% 50% 10%;
+      transform: rotate(18deg) translateX(-4px);
+    }
+
+    .bow-knot {
+      position: absolute;
+      bottom: -2px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 18px;
+      height: 16px;
+      background: linear-gradient(135deg, var(--gold-light), var(--gold-dark));
+      border-radius: 6px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    }
+
+    /* Opened lid animation */
+    .gift-stage.opened .gift-lid {
+      transform: translateX(-58%) translateY(-65px) rotate(-42deg) scale(0.95);
+      opacity: 0.9;
+    }
+
+    /* Light beam emerging from opened box */
+    .box-light {
+      position: absolute;
+      top: 40px;
+      left: 50%;
+      transform: translateX(-50%) scale(0);
+      width: 110px;
+      height: 110px;
+      background: radial-gradient(circle, rgba(254, 240, 138, 0.95) 0%, rgba(251, 191, 36, 0.45) 45%, transparent 75%);
+      border-radius: 50%;
+      opacity: 0;
+      transition: transform 0.7s ease, opacity 0.7s ease;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .gift-stage.opened .box-light {
+      transform: translateX(-50%) translateY(-28px) scale(1.45);
+      opacity: 1;
+    }
+
+    /* Primary Open Button */
+    .open-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 15px 34px;
+      font-family: inherit;
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: #260d00;
+      background: linear-gradient(135deg, var(--gold-light) 0%, var(--gold) 55%, #f59e0b 100%);
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow:
+        0 10px 30px rgba(251, 191, 36, 0.4),
+        inset 0 2px 4px rgba(255, 255, 255, 0.65);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.4s ease;
+    }
+
+    .open-btn:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 14px 36px rgba(251, 191, 36, 0.55);
+    }
+
+    .open-btn:active {
+      transform: scale(0.97);
+    }
+
+    .open-btn.hidden {
+      opacity: 0;
+      transform: scale(0.9);
+      pointer-events: none;
+      position: absolute;
+    }
+
+    /* Greeting Card (revealed after opening) */
+    .greeting-card {
+      width: 100%;
+      background: var(--card-bg);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 26px;
+      padding: 28px 22px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      opacity: 0;
+      transform: translateY(32px) scale(0.94);
+      pointer-events: none;
+      transition: opacity 0.7s ease 0.25s, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.25s;
+      display: none;
+    }
+
+    .greeting-card.visible {
+      display: block;
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .card-emoji {
+      font-size: 2.3rem;
+      margin-bottom: 10px;
+      display: inline-block;
+      animation: heartbeat 1.8s ease-in-out infinite;
+    }
+
+    @keyframes heartbeat {
+      0%, 100% { transform: scale(1); }
+      14% { transform: scale(1.16); }
+      28% { transform: scale(1); }
+      42% { transform: scale(1.12); }
+      70% { transform: scale(1); }
+    }
+
+    .card-title {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--gold-light);
+      margin-bottom: 12px;
+    }
+
+    .card-message {
+      font-size: 1.08rem;
+      line-height: 1.85;
+      color: var(--text-main);
+      margin-bottom: 22px;
+    }
+
+    /* Audio status & minimal controls */
+    .audio-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .repeat-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(251, 191, 36, 0.25);
+      font-size: 0.9rem;
+      color: var(--gold-light);
+      font-weight: 600;
+    }
+
+    .pulse-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 10px #22c55e;
+      animation: dotBlink 1.2s infinite;
+    }
+
+    .pulse-dot.paused {
+      background: #f59e0b;
+      box-shadow: none;
+      animation: none;
+    }
+
+    @keyframes dotBlink {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
+
+    .error-hint {
+      margin-top: 8px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(244, 63, 94, 0.18);
+      border: 1px solid rgba(244, 63, 94, 0.45);
+      color: #fecdd3;
+      font-size: 0.85rem;
+      line-height: 1.6;
+      display: none;
+    }
+
+    .error-hint.visible {
+      display: block;
+    }
+
+    .footer-note {
+      margin-top: 22px;
+      font-size: 0.78rem;
+      color: rgba(226, 212, 240, 0.55);
+    }
+  </style>
+</head>
+<body>
+  <!-- Background floating sparkles -->
+  <canvas id="sparkleCanvas"></canvas>
+  <!-- Confetti & hearts burst overlay -->
+  <canvas id="confettiCanvas"></canvas>
+
+  <!-- Hidden HTML5 Audio element pointing to relative ./hottt.flac -->
+  <audio id="giftAudio" src="./hottt.flac" preload="auto" playsinline></audio>
+
+  <main class="container">
+    <!-- Initial Prompt Header -->
+    <header class="prompt-header" id="promptHeader">
+      <div class="badge">✨ سوپرایز ✨</div>
+      <h1 class="title">دیارییەکی تایبەتت هەیە!</h1>
+      <p class="subtitle">دەست لێبدە لە سندوقەکە بۆ کردنەوەی</p>
+    </header>
+
+    <!-- 3D Gift Box -->
+    <div class="gift-stage" id="giftStage" role="button" tabindex="0" aria-label="دیارییەکە بکەرەوە">
+      <div class="gift-glow"></div>
+      <div class="gift-box">
+        <div class="box-light"></div>
+        <div class="gift-lid">
+          <div class="bow">
+            <div class="bow-loop left"></div>
+            <div class="bow-loop right"></div>
+            <div class="bow-knot"></div>
+          </div>
+        </div>
+        <div class="gift-body"></div>
+      </div>
+    </div>
+
+    <!-- Open Button -->
+    <button type="button" class="open-btn" id="openBtn">
+      <span>🎁</span>
+      <span>دیارییەکە بکەرەوە</span>
+    </button>
+
+    <!-- Warm Kurdish Greeting Card (Editable text below) -->
+    <section class="greeting-card" id="greetingCard" aria-live="polite">
+      <div class="card-emoji">💖</div>
+      <h2 class="card-title" id="cardTitle">پیرۆزبێت!</h2>
+      <p class="card-message" id="cardMessage">
+        پیرۆزبێت! ئەم دیارییە تایبەتە بۆ تۆیە، هیوادارم هەمیشە دڵخۆش و تەندروست بیت و هەموو خەونەکانت بێنە دی.
+      </p>
+
+      <div class="audio-panel">
+        <div class="repeat-badge">
+          <span class="pulse-dot" id="statusDot"></span>
+          <span id="repeatCounter">دووبارەبوونەوە: 1 / 100</span>
+        </div>
+
+        <div class="error-hint" id="errorHint">
+          پەڕگەی دەنگی <strong>hottt.flac</strong> نەدۆزرایەوە یان نەتوانرا لێبدرێت. تکایە دڵنیابەرەوە کە پەڕگەی <strong>hottt.flac</strong> لە هەمان فۆڵدەری ئەم پەڕەیەدایە لە GitHub Pages.
+        </div>
+      </div>
+    </section>
+
+    <p class="footer-note">بە خۆشەویستییەوە دروستکراوە ✨</p>
+  </main>
+
+  <script>
+    (function () {
+      const MAX_REPEATS = 100;
+
+      // DOM elements
+      const promptHeader = document.getElementById('promptHeader');
+      const giftStage = document.getElementById('giftStage');
+      const openBtn = document.getElementById('openBtn');
+      const greetingCard = document.getElementById('greetingCard');
+      const audio = document.getElementById('giftAudio');
+      const repeatCounter = document.getElementById('repeatCounter');
+      const statusDot = document.getElementById('statusDot');
+      const errorHint = document.getElementById('errorHint');
+
+      let isOpened = false;
+      let playCount = 0;
+
+      // Set maximum volume
+      audio.volume = 1.0;
+
+      function updateCounterUI() {
+        const displayCount = Math.min(Math.max(playCount, 1), MAX_REPEATS);
+        repeatCounter.textContent = `دووبارەبوونەوە: ${displayCount} / ${MAX_REPEATS}`;
+      }
+
+      function updatePlaybackUI(isPlaying) {
+        if (isPlaying) {
+          statusDot.classList.remove('paused');
+        } else {
+          statusDot.classList.add('paused');
+        }
+      }
+
+      // Configure Media Session API for reliable mobile background / lock-screen playback
+      function setupMediaSession() {
+        if (!('mediaSession' in navigator)) return;
+
+        try {
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: 'دیارییەکی تایبەت بۆ تۆ',
+            artist: 'پیرۆزبێت',
+            album: 'دیاری'
+          });
+
+          navigator.mediaSession.setActionHandler('play', async () => {
+            try {
+              audio.volume = 1.0;
+              await audio.play();
+              updatePlaybackUI(true);
+            } catch (err) {
+              console.warn('MediaSession play failed:', err);
+            }
+          });
+
+          // Keep audio active even if a pause signal is sent via hardware/system controls
+          navigator.mediaSession.setActionHandler('pause', async () => {
+            if (isOpened && playCount < MAX_REPEATS) {
+              try {
+                audio.volume = 1.0;
+                await audio.play();
+                updatePlaybackUI(true);
+              } catch (err) {
+                console.warn('MediaSession resume failed:', err);
+              }
+            }
+          });
+        } catch (err) {
+          console.warn('MediaSession setup error:', err);
+        }
+      }
+
+      // Show error hint if hottt.flac is missing or fails to load
+      audio.addEventListener('error', () => {
+        errorHint.classList.add('visible');
+        updatePlaybackUI(false);
+      });
+
+      audio.addEventListener('playing', () => {
+        errorHint.classList.remove('visible');
+        updatePlaybackUI(true);
+        if ('mediaSession' in navigator) {
+          navigator.mediaSession.playbackState = 'playing';
+        }
+      });
+
+      // Automatically resume if paused unexpectedly before completing 100 repeats
+      audio.addEventListener('pause', () => {
+        if (isOpened && playCount < MAX_REPEATS && !audio.ended) {
+          audio.volume = 1.0;
+          audio.play().catch((err) => {
+            console.warn('Auto-resume after pause failed:', err);
+            updatePlaybackUI(false);
+          });
+          return;
+        }
+        updatePlaybackUI(false);
+        if ('mediaSession' in navigator) {
+          navigator.mediaSession.playbackState = 'paused';
+        }
+      });
+
+      // Automatically replay up to 100 times without stopping
+      audio.addEventListener('ended', async () => {
+        if (playCount < MAX_REPEATS) {
+          playCount += 1;
+          updateCounterUI();
+          audio.currentTime = 0;
+          audio.volume = 1.0;
+          try {
+            await audio.play();
+          } catch (err) {
+            console.warn('Replay failed:', err);
+            updatePlaybackUI(false);
+          }
+        } else {
+          repeatCounter.textContent = `تەواوبوو: ${MAX_REPEATS} / ${MAX_REPEATS}`;
+          updatePlaybackUI(false);
+        }
+      });
+
+      // Open gift action
+      async function openGift() {
+        if (isOpened) return;
+        isOpened = true;
+
+        // Animate UI
+        promptHeader.classList.add('hidden');
+        openBtn.classList.add('hidden');
+        giftStage.classList.add('opened');
+        greetingCard.classList.add('visible');
+
+        // Launch confetti & hearts burst
+        launchConfettiBurst();
+
+        // Start audio playback immediately within the user gesture
+        playCount = 1;
+        updateCounterUI();
+        audio.volume = 1.0;
+        setupMediaSession();
+
+        try {
+          await audio.play();
+          errorHint.classList.remove('visible');
+          updatePlaybackUI(true);
+        } catch (err) {
+          console.warn('Initial audio play error:', err);
+          errorHint.classList.add('visible');
+          updatePlaybackUI(false);
+        }
+      }
+
+      giftStage.addEventListener('click', openGift);
+      openBtn.addEventListener('click', openGift);
+      giftStage.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openGift();
+        }
+      });
+
+      /* -----------------------------------------
+       * Ambient Sparkle Particles Canvas
+       * ----------------------------------------- */
+      const sparkleCanvas = document.getElementById('sparkleCanvas');
+      const sCtx = sparkleCanvas.getContext('2d');
+      let sparkles = [];
+
+      function resizeCanvas(canvas) {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+
+      function initSparkles() {
+        resizeCanvas(sparkleCanvas);
+        const count = Math.min(55, Math.floor((window.innerWidth * window.innerHeight) / 14000));
+        sparkles = Array.from({ length: count }, () => ({
+          x: Math.random() * sparkleCanvas.width,
+          y: Math.random() * sparkleCanvas.height,
+          r: Math.random() * 2.2 + 0.6,
+          vy: -(Math.random() * 0.35 + 0.12),
+          vx: (Math.random() - 0.5) * 0.2,
+          alpha: Math.random() * 0.7 + 0.2,
+          phase: Math.random() * Math.PI * 2,
+          color: Math.random() > 0.35 ? '254, 240, 138' : '251, 113, 133'
+        }));
+      }
+
+      function animateSparkles() {
+        sCtx.clearRect(0, 0, sparkleCanvas.width, sparkleCanvas.height);
+        for (const p of sparkles) {
+          p.y += p.vy;
+          p.x += p.vx;
+          p.phase += 0.03;
+
+          if (p.y < -10) {
+            p.y = sparkleCanvas.height + 10;
+            p.x = Math.random() * sparkleCanvas.width;
+          }
+          if (p.x < -10) p.x = sparkleCanvas.width + 10;
+          if (p.x > sparkleCanvas.width + 10) p.x = -10;
+
+          const twinkle = (Math.sin(p.phase) * 0.4 + 0.6) * p.alpha;
+          sCtx.beginPath();
+          sCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          sCtx.fillStyle = `rgba(${p.color}, ${twinkle})`;
+          sCtx.fill();
+        }
+        requestAnimationFrame(animateSparkles);
+      }
+
+      /* -----------------------------------------
+       * Confetti & Hearts Burst Canvas
+       * ----------------------------------------- */
+      const confettiCanvas = document.getElementById('confettiCanvas');
+      const cCtx = confettiCanvas.getContext('2d');
+      let confettiPieces = [];
+      let confettiRunning = false;
+
+      function launchConfettiBurst() {
+        resizeCanvas(confettiCanvas);
+        const colors = ['#fbbf24', '#fef08a', '#f43f5e', '#fb7185', '#c084fc', '#38bdf8', '#ffffff'];
+        const originX = window.innerWidth / 2;
+        const originY = window.innerHeight * 0.42;
+
+        for (let i = 0; i < 110; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = Math.random() * 11 + 4;
+          const isHeart = Math.random() < 0.28;
+          confettiPieces.push({
+            x: originX,
+            y: originY,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 6,
+            size: isHeart ? Math.random() * 10 + 10 : Math.random() * 7 + 5,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            rotation: Math.random() * 360,
+            rotSpeed: (Math.random() - 0.5) * 10,
+            gravity: 0.22 + Math.random() * 0.08,
+            drag: 0.985,
+            alpha: 1,
+            isHeart
+          });
+        }
+
+        if (!confettiRunning) {
+          confettiRunning = true;
+          requestAnimationFrame(animateConfetti);
+        }
+      }
+
+      function drawHeart(ctx, x, y, size, color, rotation) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate((rotation * Math.PI) / 180);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        const topCurveHeight = size * 0.3;
+        ctx.moveTo(0, topCurveHeight);
+        ctx.bezierCurveTo(0, 0, -size / 2, 0, -size / 2, topCurveHeight);
+        ctx.bezierCurveTo(-size / 2, (size + topCurveHeight) / 2, 0, (size + topCurveHeight) / 1.4, 0, size);
+        ctx.bezierCurveTo(0, (size + topCurveHeight) / 1.4, size / 2, (size + topCurveHeight) / 2, size / 2, topCurveHeight);
+        ctx.bezierCurveTo(size / 2, 0, 0, 0, 0, topCurveHeight);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function animateConfetti() {
+        cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+
+        for (let i = confettiPieces.length - 1; i >= 0; i--) {
+          const p = confettiPieces[i];
+          p.vx *= p.drag;
+          p.vy = p.vy * p.drag + p.gravity;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rotation += p.rotSpeed;
+
+          if (p.y > confettiCanvas.height * 0.8) {
+            p.alpha -= 0.025;
+          }
+
+          if (p.alpha <= 0 || p.y > confettiCanvas.height + 40) {
+            confettiPieces.splice(i, 1);
+            continue;
+          }
+
+          cCtx.save();
+          cCtx.globalAlpha = Math.max(0, p.alpha);
+          if (p.isHeart) {
+            drawHeart(cCtx, p.x, p.y, p.size, p.color, p.rotation);
+          } else {
+            cCtx.translate(p.x, p.y);
+            cCtx.rotate((p.rotation * Math.PI) / 180);
+            cCtx.fillStyle = p.color;
+            cCtx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+          }
+          cCtx.restore();
+        }
+
+        if (confettiPieces.length > 0) {
+          requestAnimationFrame(animateConfetti);
+        } else {
+          confettiRunning = false;
+        }
+      }
+
+      window.addEventListener('resize', () => {
+        resizeCanvas(sparkleCanvas);
+        resizeCanvas(confettiCanvas);
+      });
+
+      // Initialize ambient sparkles
+      initSparkles();
+      animateSparkles();
+    })();
+  </script>
+</body>
+</html>
+```
